@@ -27,6 +27,9 @@ export function claudeInfo() {
   return info;
 }
 export const skip = () => (claudeInfo().ok ? false : claudeInfo().reason);
+/** The version as numbers [2, 1, 336], for the checks that differ between versions. */
+export const versionNumbers = () => ((/(\d+)\.(\d+)\.(\d+)/.exec(claudeInfo().version) || [0, 0, 0, 0]).slice(1).map(Number));
+export const atLeast = (a, b, c) => { const [x, y, z] = versionNumbers(); return x !== a ? x > a : y !== b ? y > b : z >= c; };
 
 // The machine's environment without anything that could steer Claude Code (an API key, a base URL, the app that
 // launched this test), plus `extra`.

@@ -4,6 +4,8 @@ All notable changes to claude-session-tidy are written here. The format follows 
 
 ## [Unreleased]
 
+- Claude Code 2.1.336 added a warning to `claude plugin validate`: claude.ai refuses a plugin with files in its `bin/` folder, where this plugin's command is. Claude Code still loads the plugin and `validate` still passes, now with that warning; `--strict`, which treats a warning as an error, fails on it. The real-binary check and the README say so from 2.1.336 and keep the old answer for 2.1.335 and earlier (found with side-by-side installs of 2.1.333 to 2.1.337). Nothing in the tool changed.
+
 ## [1.6.0] - 2026-10-28
 
 - Add `show <id>`: everything `list` knows about one session, with its files and folders (the ones `delete` would move), each with its file count or size. `<id>` is a session id or an unambiguous prefix of 6 or more characters; an ambiguous or unknown id is refused (exit 1). `--json` gives one document (`{ ok, id, title, project, firstActivity, lastActivity, prompts, size, kept, sweep, files }`).

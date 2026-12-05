@@ -1,5 +1,5 @@
 // Checks of the plugin against the real Claude Code, run only when E2E_CLAUDE points at a binary
-// (see claude-sandbox.mjs): the manifest is valid, the user-only skill stays out of what the model is
+// (see claude-sandbox.mjs): the manifest is valid (--strict passes too up to 2.1.335, and from 2.1.336 fails on the one warning about the bin/ folder), the user-only skill stays out of what the model is
 // given, /session-tidy:list hands the model exactly the list command, and the plugin's own SessionStart
 // hook keeps a kept session.
 import test from "node:test";
@@ -8,18 +8,32 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { DAY, ROOT, Transcript, addCompanions } from "./helpers.mjs";
-import { CLAUDE, fakeApi, runClaude, sandbox, skip } from "./claude-sandbox.mjs";
+import { CLAUDE, atLeast, fakeApi, runClaude, sandbox, skip } from "./claude-sandbox.mjs";
 
 const fwd = (p) => p.replace(/\\/g, "/");
 
 // Every text block of a request's messages.
 const textBlocks = (request) => (request.messages || []).flatMap((m) => (Array.isArray(m.content) ? m.content : [m.content])).map((b) => (typeof b === "string" ? b : (b && b.text) || ""));
 
-test("claude plugin validate accepts the plugin, also with --strict", { skip: skip(), timeout: 120000 }, () => {
+test("claude plugin validate accepts the plugin; --strict does too up to 2.1.335, and from 2.1.336 fails on the one warning about bin/", { skip: skip(), timeout: 120000 }, () => {
   const sb = sandbox("validate");
+  // From 2.1.336 `validate` warns that claude.ai refuses a plugin with files in its bin/ folder (this plugin's command is
+  // bin/claude-session-tidy.mjs; Claude Code itself loads it). Without --strict it still passes ("Validation passed with warnings");
+  // --strict treats a warning as an error. It must be that one warning and no other. 2.1.335 and earlier: no warning.
+  const warns = atLeast(2, 1, 336);
   for (const args of [["plugin", "validate", ROOT], ["plugin", "validate", ROOT, "--strict"]]) {
     const r = spawnSync(CLAUDE, args, { encoding: "utf8", timeout: 100000, env: { ...process.env, CLAUDE_CONFIG_DIR: sb.cfg, HOME: sb.home, USERPROFILE: sb.home }, windowsHide: true });
-    assert.equal(r.status, 0, r.stdout + r.stderr);
+    const all = r.stdout + r.stderr;
+    if (warns) {
+      assert.match(r.stdout, /Found 1 warning/, all);
+      assert.match(r.stdout, /bin: claude\.ai refuses a plugin with files in its bin\/ folder/, all);
+    }
+    if (warns && args.includes("--strict")) {
+      assert.equal(r.status, 1, all);
+      assert.match(r.stdout, /Validation failed \(--strict treats warnings as errors\)/);
+      continue;
+    }
+    assert.equal(r.status, 0, all);
     assert.match(r.stdout, /Validation passed/);
   }
 });
