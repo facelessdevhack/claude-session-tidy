@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { DAY, Transcript, addCompanions } from "./helpers.mjs";
-import { fakeApi, put, runClaude, sandbox, skip } from "./claude-sandbox.mjs";
+import { atLeast, fakeApi, put, runClaude, sandbox, skip } from "./claude-sandbox.mjs";
 
 const ids = {
   oldCli: "11111111-1111-4111-8111-111111111111",
@@ -51,8 +51,10 @@ test("the cleanup removes sessions by the file's time, takes the session's folde
   // Something of ours that must survive: an old file in the trash and the keep list.
   put(sb.file("session-tidy", "trash", "x", "files", "note.txt"), "old trash", old);
   // The other folders of the config folder: an old and a fresh file in each. Which does the cleanup judge by age?
-  const aged = [["backups", ".claude.json.backup.1700000000000", ".claude.json.backup.1800000000000"], ["debug", "old.txt", "fresh.txt"], ["file-transfers", "old.txt", "fresh.txt"], ["logs", "old.txt", "fresh.txt"], ["paste-cache", "old.txt", "fresh.txt"], ["plans", "old.md", "fresh.md"], ["shell-snapshots", "snapshot-bash-1700000000000-abc123.sh", "snapshot-bash-1800000000000-def456.sh"], ["startup-perf", "old.txt", "fresh.txt"], ["statsig", "old.txt", "fresh.txt"], ["todos", "old.txt", "fresh.txt"]];
-  const left = ["cache", "file-history", "ide", "session-env", "state", "tasks", "telemetry", "uploads", "usage-data"];
+  // file-transfers/ was one of them up to 2.1.334; from 2.1.335 the cleanup leaves an old file there (seen on 2.1.335, 2.1.336 and 2.1.337).
+  const transfersStay = atLeast(2, 1, 335);
+  const aged = [["backups", ".claude.json.backup.1700000000000", ".claude.json.backup.1800000000000"], ["debug", "old.txt", "fresh.txt"], ["file-transfers", "old.txt", "fresh.txt"], ["logs", "old.txt", "fresh.txt"], ["paste-cache", "old.txt", "fresh.txt"], ["plans", "old.md", "fresh.md"], ["shell-snapshots", "snapshot-bash-1700000000000-abc123.sh", "snapshot-bash-1800000000000-def456.sh"], ["startup-perf", "old.txt", "fresh.txt"], ["statsig", "old.txt", "fresh.txt"], ["todos", "old.txt", "fresh.txt"]].filter(([dir]) => !(transfersStay && dir === "file-transfers"));
+  const left = ["cache", "file-history", "ide", "session-env", "state", "tasks", "telemetry", "uploads", "usage-data", ...(transfersStay ? ["file-transfers"] : [])];
   for (const [dir, oldName, freshName] of aged) { put(sb.file(dir, oldName), "old", old); put(sb.file(dir, freshName), "fresh", fresh); }
   for (const dir of left) put(sb.file(dir, "ZZold.txt"), "old", old);
 

@@ -4,6 +4,7 @@ All notable changes to claude-session-tidy are written here. The format follows 
 
 ## [Unreleased]
 
+- From Claude Code 2.1.335 the cleanup no longer removes an old file in `file-transfers/`: 2.1.333 and 2.1.334 removed it, 2.1.335, 2.1.336 and 2.1.337 left it (side-by-side installs, and the e2e on Linux and macOS with 2.1.337). The real-binary check and the README's list of what the cleanup removes say so from that version. session-tidy never read that folder, so nothing in the tool changed.
 - Claude Code 2.1.336 added a warning to `claude plugin validate`: claude.ai refuses a plugin with files in its `bin/` folder, where this plugin's command is. Claude Code still loads the plugin and `validate` still passes, now with that warning; `--strict`, which treats a warning as an error, fails on it. The real-binary check and the README say so from 2.1.336 and keep the old answer for 2.1.335 and earlier (found with side-by-side installs of 2.1.333 to 2.1.337). Nothing in the tool changed.
 
 ## [1.6.0] - 2026-10-28
