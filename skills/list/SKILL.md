@@ -2,7 +2,7 @@
 name: list
 description: List sessions with size and cleanup date.
 disable-model-invocation: true
-allowed-tools: Bash(node "${CLAUDE_PLUGIN_ROOT}/bin/claude-session-tidy.mjs" list *) Bash(node ${CLAUDE_PLUGIN_ROOT}/bin/claude-session-tidy.mjs list *)
+allowed-tools: Bash(node "${CLAUDE_PLUGIN_ROOT}/bin/claude-session-tidy.mjs" list *) Bash(node ${CLAUDE_PLUGIN_ROOT}/bin/claude-session-tidy.mjs list *) PowerShell(node "${CLAUDE_PLUGIN_ROOT}/bin/claude-session-tidy.mjs" list *) PowerShell(node ${CLAUDE_PLUGIN_ROOT}/bin/claude-session-tidy.mjs list *)
 ---
 
 !`node "${CLAUDE_PLUGIN_ROOT}/bin/claude-session-tidy.mjs" list --project "${CLAUDE_PROJECT_DIR}" --markdown --limit 15`

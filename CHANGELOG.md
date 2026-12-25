@@ -4,6 +4,11 @@ All notable changes to claude-session-tidy are written here. The format follows 
 
 ## [Unreleased]
 
+## [1.6.1] - 2026-12-25
+
+- `/session-tidy:list` works where Claude Code finds no Git Bash on Windows. The skill pre-approved its command for the Bash tool only, so where the line goes to the PowerShell tool it was refused (`Shell command permission check failed for pattern ...`) and nothing reached the model. It now pre-approves the same `list` command for the PowerShell tool too; `delete` and `keep` still ask.
+- The real-binary checks run on Windows as well as Linux and macOS.
+- From Claude Code 2.1.346 `claude plugin validate` says as a note, no longer a warning, that claude.ai refuses files in `bin/`, so `--strict` passes again. The real-binary check and the README say so (checked on 2.1.337, 2.1.345, 2.1.346 and 2.1.358). Nothing in the tool changed.
 - From Claude Code 2.1.335 the cleanup no longer removes an old file in `file-transfers/`: 2.1.333 and 2.1.334 removed it, 2.1.335, 2.1.336 and 2.1.337 left it (side-by-side installs, and the e2e on Linux and macOS with 2.1.337). The real-binary check and the README's list of what the cleanup removes say so from that version. session-tidy never read that folder, so nothing in the tool changed.
 - Claude Code 2.1.336 added a warning to `claude plugin validate`: claude.ai refuses a plugin with files in its `bin/` folder, where this plugin's command is. Claude Code still loads the plugin and `validate` still passes, now with that warning; `--strict`, which treats a warning as an error, fails on it. The real-binary check and the README say so from 2.1.336 and keep the old answer for 2.1.335 and earlier (found with side-by-side installs of 2.1.333 to 2.1.337). Nothing in the tool changed.
 
@@ -49,7 +54,8 @@ All notable changes to claude-session-tidy are written here. The format follows 
 - A plugin `session-tidy` with one user-only skill, `/session-tidy:list`, and the same hook.
 - Checked against Claude Code 2.1.295: the cleanup goes by a file's modification time and not the timestamps inside it; it skips sessions started by Claude Desktop; it takes a session's folder along but leaves `file-history/`, `session-env/`, `uploads/` and `tasks/` behind; a touched session survives it; a deleted session cannot be resumed and a restored one resumes with its whole history. The checks run against the real binary in CI (`E2E_CLAUDE`), weekly.
 
-[Unreleased]: https://github.com/nrzz/claude-session-tidy/compare/v1.6.0...HEAD
+[Unreleased]: https://github.com/nrzz/claude-session-tidy/compare/v1.6.1...HEAD
+[1.6.1]: https://github.com/nrzz/claude-session-tidy/compare/v1.6.0...v1.6.1
 [1.6.0]: https://github.com/nrzz/claude-session-tidy/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/nrzz/claude-session-tidy/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/nrzz/claude-session-tidy/compare/v1.3.0...v1.4.0

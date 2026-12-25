@@ -1,5 +1,5 @@
 // Checks of the plugin against the real Claude Code, run only when E2E_CLAUDE points at a binary
-// (see claude-sandbox.mjs): the manifest is valid (--strict passes too up to 2.1.335, and from 2.1.336 fails on the one warning about the bin/ folder), the user-only skill stays out of what the model is
+// (see claude-sandbox.mjs): the manifest is valid (--strict passes too, except from 2.1.336 to 2.1.345, where the bin/ folder is a warning; from 2.1.346 it is a note), the user-only skill stays out of what the model is
 // given, /session-tidy:list hands the model exactly the list command, and the plugin's own SessionStart
 // hook keeps a kept session.
 import test from "node:test";
@@ -15,12 +15,13 @@ const fwd = (p) => p.replace(/\\/g, "/");
 // Every text block of a request's messages.
 const textBlocks = (request) => (request.messages || []).flatMap((m) => (Array.isArray(m.content) ? m.content : [m.content])).map((b) => (typeof b === "string" ? b : (b && b.text) || ""));
 
-test("claude plugin validate accepts the plugin; --strict does too up to 2.1.335, and from 2.1.336 fails on the one warning about bin/", { skip: skip(), timeout: 120000 }, () => {
+test("claude plugin validate accepts the plugin, and --strict does too, except from 2.1.336 to 2.1.345, which fail on the one warning about bin/", { skip: skip(), timeout: 120000 }, () => {
   const sb = sandbox("validate");
-  // From 2.1.336 `validate` warns that claude.ai refuses a plugin with files in its bin/ folder (this plugin's command is
-  // bin/claude-session-tidy.mjs; Claude Code itself loads it). Without --strict it still passes ("Validation passed with warnings");
-  // --strict treats a warning as an error. It must be that one warning and no other. 2.1.335 and earlier: no warning.
-  const warns = atLeast(2, 1, 336);
+  // claude.ai refuses a plugin with files in its bin/ folder (this plugin's command is bin/claude-session-tidy.mjs; Claude Code
+  // itself loads it). From 2.1.336 to 2.1.345 `validate` says so as a warning: it still passes ("Validation passed with warnings"),
+  // and --strict, which treats a warning as an error, fails on it. It must be that one warning and no other. From 2.1.346 it is a
+  // note and both pass. 2.1.335 and earlier say nothing.
+  const warns = atLeast(2, 1, 336) && !atLeast(2, 1, 346);
   for (const args of [["plugin", "validate", ROOT], ["plugin", "validate", ROOT, "--strict"]]) {
     const r = spawnSync(CLAUDE, args, { encoding: "utf8", timeout: 100000, env: { ...process.env, CLAUDE_CONFIG_DIR: sb.cfg, HOME: sb.home, USERPROFILE: sb.home }, windowsHide: true });
     const all = r.stdout + r.stderr;
@@ -35,6 +36,10 @@ test("claude plugin validate accepts the plugin; --strict does too up to 2.1.335
     }
     assert.equal(r.status, 0, all);
     assert.match(r.stdout, /Validation passed/);
+    if (atLeast(2, 1, 346)) {
+      assert.match(r.stdout, /Claude Code loads plugins with files in bin\/, but claude\.ai refuses them\./, all);
+      assert.doesNotMatch(r.stdout, /Found \d+ warning/, all);
+    } else if (!warns) assert.doesNotMatch(r.stdout, /claude\.ai refuses/, all);
   }
 });
 
@@ -65,6 +70,25 @@ test("the user-only skill is not in what the model is given; /session-tidy:list 
     assert.match(skill, /Do nothing until the user agrees/);
     assert.ok(!skill.includes("${CLAUDE_"), "no variable is left unexpanded");
     assert.ok(skill.length < 1200, `${skill.length} characters`);
+  } finally { await api.close(); }
+});
+
+// Where Claude Code finds no Git Bash, the `!` line runs in the PowerShell tool and only a PowerShell(...) rule pre-approves it. A
+// runner and many PCs have Git Bash, so a copy of the skill asks for PowerShell by name.
+test("/session-tidy:list runs with no prompt when its line goes to the PowerShell tool", { skip: skip() || (process.platform !== "win32" && "Windows"), timeout: 180000 }, async () => {
+  const sb = sandbox("powershell");
+  const plug = path.join(sb.root, "plug");
+  for (const item of ["bin", "src", "skills", ".claude-plugin", "package.json"]) fs.cpSync(path.join(ROOT, item), path.join(plug, item), { recursive: true });
+  const file = path.join(plug, "skills", "list", "SKILL.md");
+  const text = fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n");
+  fs.writeFileSync(file, text.replace("---\n", "---\nshell: powershell\n"));
+  const api = await fakeApi();
+  try {
+    const r = await runClaude(sb, api, ["-p", "/session-tidy:list", "--plugin-dir", plug, "--output-format", "json"], { env: { CLAUDE_CODE_USE_POWERSHELL_TOOL: "1" } });
+    assert.equal(r.code, 0, r.out + r.err);
+    const skill = api.requests.flatMap(textBlocks).find((t) => t.startsWith("Base directory for this skill"));
+    assert.ok(skill, `the skill reached the model: ${r.out}`);
+    assert.match(skill, /\*\*Sessions in |run this first/);
   } finally { await api.close(); }
 });
 

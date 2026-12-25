@@ -44,7 +44,7 @@ function headerImports(code) {
 
 test("package.json: name, version, module type, bin, engines, scripts, links, license", () => {
   assert.equal(pkg.name, "claude-session-tidy");
-  assert.equal(pkg.version, "1.6.0");
+  assert.equal(pkg.version, "1.6.1");
   assert.equal(pkg.type, "module");
   assert.deepEqual(pkg.bin, { "claude-session-tidy": "bin/claude-session-tidy.mjs" });
   assert.equal(pkg.engines.node, ">=18");
@@ -62,7 +62,7 @@ test("package.json: name, version, module type, bin, engines, scripts, links, li
 test("the version is the same in the package, the code and the plugin", () => {
   assert.equal(VERSION, pkg.version);
   assert.equal(json(".claude-plugin", "plugin.json").version, pkg.version);
-  assert.match(read("CHANGELOG.md"), new RegExp(`^## \\[${pkg.version.replace(/\./g, "\\.")}\\] - 2026-10-28$`, "m"));
+  assert.match(read("CHANGELOG.md"), new RegExp(`^## \\[${pkg.version.replace(/\./g, "\\.")}\\] - 2026-12-25$`, "m"));
 });
 
 test("the published files exist, and nothing outside the package is listed", () => {
@@ -130,8 +130,7 @@ test("CI runs the tests on Linux, Windows and macOS with Node 20, 22 and 24, and
   assert.match(wf, /actions\/checkout@v\d+/);
   assert.match(wf, /actions\/setup-node@v\d+/);
   const e2e = read(".github", "workflows", "e2e.yml");
-  for (const part of ["name: e2e", "ubuntu-latest, macos-latest", "npm install -g @anthropic-ai/claude-code", "continue-on-error: true", "E2E_CLAUDE: claude", "test/e2e-retention.test.mjs", "test/e2e-resume.test.mjs", "test/e2e-plugin.test.mjs", "schedule:", "workflow_dispatch"]) assert.ok(e2e.includes(part), part);
-  assert.ok(!e2e.includes("windows"));
+  for (const part of ["name: e2e", "ubuntu-latest, macos-latest, windows-latest", "npm install -g @anthropic-ai/claude-code", "continue-on-error: true", "E2E_CLAUDE: claude", "test/e2e-retention.test.mjs", "test/e2e-resume.test.mjs", "test/e2e-plugin.test.mjs", "schedule:", "workflow_dispatch"]) assert.ok(e2e.includes(part), part);
 });
 
 // --- the plugin -----------------------------------------------------------------------------------
@@ -165,7 +164,7 @@ test("the skill is user-only, with a short description, one command and a short 
   assert.equal(fields.name, "list");
   assert.equal(fields["disable-model-invocation"], "true");
   assert.ok(fields.description.length < 60, `description is ${fields.description.length} characters`);
-  assert.equal(fields["allowed-tools"], 'Bash(node "${CLAUDE_PLUGIN_ROOT}/bin/claude-session-tidy.mjs" list *) Bash(node ${CLAUDE_PLUGIN_ROOT}/bin/claude-session-tidy.mjs list *)');
+  assert.equal(fields["allowed-tools"], 'Bash(node "${CLAUDE_PLUGIN_ROOT}/bin/claude-session-tidy.mjs" list *) Bash(node ${CLAUDE_PLUGIN_ROOT}/bin/claude-session-tidy.mjs list *) PowerShell(node "${CLAUDE_PLUGIN_ROOT}/bin/claude-session-tidy.mjs" list *) PowerShell(node ${CLAUDE_PLUGIN_ROOT}/bin/claude-session-tidy.mjs list *)');
   assert.ok(!/ (delete|keep|restore|tidy|empty-trash|init|uninstall) /.test(fields["allowed-tools"]), "delete and keep still ask");
   const [command, ...rest] = body.trim().split("\n\n");
   assert.equal(command, '!`node "${CLAUDE_PLUGIN_ROOT}/bin/claude-session-tidy.mjs" list --project "${CLAUDE_PROJECT_DIR}" --markdown --limit 15`');
